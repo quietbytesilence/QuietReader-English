@@ -1,0 +1,48 @@
+const { chromium }=require('playwright');
+const fs=require('fs');const path=require('path');
+(async()=>{
+const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
+const page=await browser.newPage({viewport:{width:412,height:915},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',msg=>{if(msg.type()==='error')console.log('console:',msg.text())});
+const mock={id:'a'.repeat(64),title:'Paper and Silence',author:'QuietReader',filename:'test.epub',cover:'',added:1,chapters:[{path:'OEBPS/ch1.xhtml',title:'The beginning'},{path:'OEBPS/ch2.xhtml',title:'The window'}],toc:[{chapter:0,title:'The beginning',fragment:''},{chapter:1,title:'The window',fragment:''}]};
+const chapter1='<html><body><h1>The beginning</h1>'+Array.from({length:56},(_,i)=>'<p>Paragraph '+(i+1)+'. There was beauty in things that no one troubled to understand. Perhaps silence was not the absence of words, but the existence of all that words could never reach. The library was peaceful that morning.</p>').join('')+'<script>window.BAD=true</script></body></html>';
+const chapter2='<html><body><h1>The window</h1><p>Rare word: constellation.</p>'+Array.from({length:14},()=>'<p>Time seemed to pass slowly. The reader looked out the window.</p>').join('')+'</body></html>';
+await page.addInitScript(({mock,chapter1,chapter2})=>{
+  window.mockState={books:[mock],settings:{}};window.calls=[];
+  window.Quiet={getState:()=>JSON.stringify(window.mockState),ready(){},chapter:(id,i)=>JSON.stringify({path:mock.chapters[i].path,html:i?chapter2:chapter1}),saveBook:(id,patch)=>{Object.assign(window.mockState.books[0],JSON.parse(patch));calls.push(['save',patch])},settings:json=>window.mockState.settings=JSON.parse(json),readMode:(...a)=>calls.push(['readMode',...a]),brightness(){},copy:v=>calls.push(['copy',v]),shareText:v=>calls.push(['share',v]),shareQuote:(...v)=>calls.push(['quote',...v]),exportNotes:v=>calls.push(['export',v]),remove(){},pick(){calls.push(['pick'])},finishApp(){},backup(){},restore(){},font(){}};
+},{mock,chapter1,chapter2});
+await page.route('https://quietreader.local/app/**',route=>{const n=new URL(route.request().url()).pathname.split('/').pop();route.fulfill({path:path.join(__dirname,'../assets',n),contentType:n.endsWith('.js')?'application/javascript':n.endsWith('.css')?'text/css':'text/html'});});
+await page.goto('https://quietreader.local/app/index.html');await page.waitForFunction(()=>!!window.QR);
+await page.screenshot({path:'/tmp/quiet-library.png'});
+await page.locator('.open-book').click();await page.waitForTimeout(250);
+const assert=(x,m)=>{if(!x)throw Error(m);console.log('PASS',m)};
+const inspect=()=>page.evaluate(()=>QR.inspect());
+await page.waitForFunction(()=>QR.inspect().global?.approximate===false);
+let s=await inspect();console.log('first',s);assert(s.pages>3,'chapter paginates');assert(s.hidden,'clean reading by default');
+const initialGlobal=s.global;assert(initialGlobal.total>s.pages&&initialGlobal.current===1,'global total includes later sections');
+assert(await page.locator('#pageText').textContent()==='1 of '+initialGlobal.total.toLocaleString('en-US'),'global page label format');
+assert(!await page.locator('#pageText').isVisible(),'page number hidden in clean mode');
+assert(await page.evaluate(()=>!window.BAD),'EPUB scripts not executed');
+await page.screenshot({path:'/tmp/quiet-reading.png'});
+await page.mouse.click(384,450);await page.waitForTimeout(250);s=await inspect();console.log('second',s);assert(s.page===1,'right tap advances');assert(s.global.current===2&&s.global.total===initialGlobal.total,'global page advances by one');assert(s.location.offset>0,'stable text offset on second page');
+await page.mouse.click(20,450);await page.waitForTimeout(240);assert((await inspect()).page===0,'left tap returns');
+await page.mouse.click(206,450);await page.waitForTimeout(200);assert(!(await inspect()).hidden,'center tap reveals controls');assert(await page.locator('#pageText').isVisible(),'global number shown with controls');await page.screenshot({path:'/tmp/quiet-chrome.png'});
+await page.locator('#typeBtn').click();await page.locator('.theme-options button').nth(2).click();assert(await page.evaluate(()=>getComputedStyle(document.querySelector('#reader')).backgroundColor==='rgb(239, 228, 207)'),'sepia theme applies');
+await page.getByRole('slider',{name:'Font size'}).fill('27');
+await page.getByRole('slider',{name:'Font size'}).dispatchEvent('change');
+await page.waitForFunction(()=>QR.inspect().global?.approximate===false);
+let bigger=await inspect();assert(bigger.global.total>initialGlobal.total,'global pagination recalculates for larger font');
+await page.getByRole('slider',{name:'Font size'}).fill('20');
+await page.getByRole('slider',{name:'Font size'}).dispatchEvent('change');
+await page.waitForFunction(total=>QR.inspect().global?.approximate===false&&QR.inspect().global.total===total,initialGlobal.total);
+await page.locator('#sheetClose').click();await page.locator('#hideBtn').click();await page.waitForTimeout(200);assert((await inspect()).hidden,'hide control clears reader');
+await page.evaluate(()=>{const node=document.querySelector('#flow p').firstChild;const r=document.createRange();r.setStart(node,0);r.setEnd(node,40);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);document.dispatchEvent(new Event('selectionchange'));});await page.waitForTimeout(200);assert(await page.locator('#selection').isVisible(),'text selection toolbar');
+await page.locator('#selMark').click();await page.locator('.segment button').nth(1).click();await page.locator('.swatches button').nth(5).click();await page.locator('textarea').fill('My note');await page.getByRole('button',{name:'Save',exact:true}).click();await page.waitForTimeout(200);
+assert(await page.evaluate(()=>mockState.books[0].annotations[0].note==='My note'&&mockState.books[0].annotations[0].style==='underline'),'annotation style and note persisted');assert(await page.locator('.annotation').count()>0,'annotation rendered');
+await page.mouse.click(205,450);await page.waitForTimeout(200);await page.locator('#searchBtn').click();await page.locator('#sheetContent input').fill('constellation');await page.getByRole('button',{name:'Search',exact:true}).click();await page.locator('.sheet-list button').first().waitFor();await page.locator('.sheet-list button').first().click();await page.waitForTimeout(250);assert((await inspect()).chapter===1,'search jumps chapter');assert((await inspect()).global.current===initialGlobal.counts[0]+1,'global count continues across chapter boundary');assert(await page.locator('.search-hit').count()>0,'search hit rendered');
+if((await inspect()).hidden){await page.evaluate(()=>QR.back());await page.waitForTimeout(200);}
+await page.locator('#toggleBookmark').click();assert(await page.evaluate(()=>mockState.books[0].bookmarks.length===1),'bookmark saved');
+await page.locator('#goLibrary').click();assert(await page.locator('#library').isVisible(),'library returns');
+await page.locator('.open-book').click();await page.waitForTimeout(250);assert((await inspect()).chapter===1,'resume chapter from saved state');assert((await inspect()).global.current===initialGlobal.counts[0]+1,'global page retained after reopening');
+assert(errors.length===0,'no uncaught JavaScript errors');await browser.close();
+})().catch(e=>{console.error(e);process.exit(1)});

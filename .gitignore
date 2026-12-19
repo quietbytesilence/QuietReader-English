@@ -1,0 +1,21 @@
+# Build outputs
+build/
+*.apk
+*.apk.idsig
+*.dex
+*.class
+.gradle/
+.toolchain/
+local.properties
+
+# Private signing and credentials
+*.jks
+*.keystore
+*.p12
+*.pfx
+.env
+.env.*
+*.pem
+*.key
+credentials*
+.token*

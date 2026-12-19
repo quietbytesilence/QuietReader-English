@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"><title>QuietReader</title><link rel="stylesheet" href="style.css"><script defer src="reader.js"></script></head><body>
+<main id="library">
+<header class="lib-header"><div class="brand"><span class="brand-icon">▱</span><span>QuietReader</span></div><button id="librarySettings" class="icon-btn" aria-label="Settings">⚙︎</button></header>
+<div class="lib-heading"><div><h1>Library</h1><p id="count">Your books, at your pace.</p></div><button id="add" class="primary" aria-label="Import EPUB"><span>＋</span> Import</button></div>
+<div class="search"><span>⌕</span><input id="filter" type="search" placeholder="Search title or author" aria-label="Search library"></div>
+<div class="filter-row"><select id="collectionFilter" aria-label="Filter collection"><option value="">All collections</option></select><select id="sort" aria-label="Sort library"><option value="recent">Recent</option><option value="title">Title</option><option value="author">Author</option><option value="added">Date added</option><option value="progress">Progress</option></select></div>
+<section id="continue" hidden><h2>Continue reading</h2><div id="continueCard"></div></section>
+<section class="list-section"><h2>My books</h2><div id="bookList" class="book-grid"></div></section>
+<div id="empty" class="empty" hidden><div class="empty-book"><span>▱</span></div><h2>An empty shelf awaits.</h2><p>Import an EPUB to begin reading. Your books stay on your device.</p><button class="primary" id="emptyImport">Import my first book</button></div>
+</main>
+<main id="reader" hidden>
+<div id="viewport"><article id="flow" class="page-flow"></article></div>
+<div id="chrome" hidden>
+<div class="reader-top"><button id="goLibrary" aria-label="Back to library" class="icon-btn">‹</button><div><strong id="readerTitle"></strong><span id="chapterTitle"></span></div><button id="toggleBookmark" aria-label="Bookmark page" class="icon-btn">♧</button></div>
+<div class="reader-bottom"><div class="progress-line"><span id="progressText">0%</span><span id="pageText" aria-label="Current page and total page count"></span></div><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Progress"><div class="reader-toolbar"><button id="tocBtn"><span>☷</span>Contents</button><button id="marksBtn"><span>▤</span>Annotations</button><button id="searchBtn"><span>⌕</span>Search</button><button id="typeBtn"><span>Aa</span>Settings</button><button id="hideBtn"><span>⤢</span>Hide</button></div></div>
+</div>
+<div id="selection" hidden><div class="select-actions"><button id="selCopy">Copy</button><button id="selMark">Mark</button><button id="selNote">Note</button><button id="selShare">Share</button></div></div>
+</main>
+<div id="overlay" hidden><div id="sheet" role="dialog" aria-modal="true"><div class="sheet-handle"></div><div class="sheet-header"><h2 id="sheetTitle"></h2><button id="sheetClose" class="icon-btn" aria-label="Close">×</button></div><div id="sheetContent"></div></div></div>
+<div id="toast" role="status" hidden></div><div id="busy" hidden><div class="spinner"></div><p id="busyText"></p></div>
+</body></html>
