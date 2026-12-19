@@ -41,6 +41,10 @@ The original Portuguese edition and the English edition have separate applicatio
 
 The whole-book page display (for example, 64 of 128) changes when the layout changes. The ≈ symbol means the current total is provisional.
 
+## Keep the screen on
+
+By default, the screen stays on while the reading window is visible, even if you take a long time to read a page. Turn off **Keep screen on while reading** in Reading settings to use the normal Android screen timeout. Leaving the reader or sending the app to the background restores normal screen timeout behavior. You can still lock the phone manually. Keeping the display on longer uses battery.
+
 ## Backup and restore
 
 From the library's Settings, choose **Create ZIP backup** and save the archive to a location you control. It includes the imported books, annotations, preferences, and imported fonts. The backup is not encrypted by QuietReader; protect it as you would your private books and notes. **Restore ZIP backup** adds missing books and restores preferences, preserving existing entries.

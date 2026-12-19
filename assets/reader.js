@@ -1,7 +1,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const N=window.Quiet;
-const DEFAULTS={theme:"amoled",customBg:"#000000",customFg:"#ffffff",font:"serif",customFont:null,size:20,line:1.6,word:0,letter:0,paragraph:.85,margin:25,vpad:24,align:"left",weight:400,volume:false,swipe:true,brightness:-1,rememberHidden:true,hideOnOpen:true,markColor:"#F8D74E",markStyle:"highlight",quoteStyle:"black"};
+const DEFAULTS={theme:"amoled",customBg:"#000000",customFg:"#ffffff",font:"serif",customFont:null,size:20,line:1.6,word:0,letter:0,paragraph:.85,margin:25,vpad:24,align:"left",weight:400,volume:false,keepScreenOn:true,swipe:true,brightness:-1,rememberHidden:true,hideOnOpen:true,markColor:"#F8D74E",markStyle:"highlight",quoteStyle:"black"};
 const THEMES={amoled:["#000000","#ffffff","Black"],white:["#ffffff","#171717","White"],sepia:["#efe4cf","#49382a","Sepia"],gray:["#242424","#e5e5e5","Gray"],green:["#dce6d8","#273c30","Green"]};
 const COLORS=["#F8D74E","#F5A623","#E85D5D","#B93A48","#ED80B1","#A775E0","#745CE8","#447EDC","#48B5ED","#46D2CD","#36AC91","#64C66C","#B1CE6A","#A98B67","#9CA3AF","#F4F4F4"];
 const FONTS={serif:"Georgia,serif",sans:"system-ui,sans-serif",mono:"monospace",roboto:"Roboto,Arial,sans-serif",noto:"'Noto Serif',Georgia,serif",custom:"QuietCustom,serif"};
@@ -56,7 +56,7 @@ function bookMenu(b){
 function librarySettings(){
   const c=node("div"),list=node("div","sheet-list");
   list.append(button("Import EPUB books",()=>{closeSheet();N?.pick()}),button("Reading preferences",()=>openSettings()),button("Export all annotations",()=>exportNotes()),button("Create ZIP backup",()=>{closeSheet();N?.backup()}),button("Restore ZIP backup",()=>{const d=node("div");d.append(node("p","","Restore adds missing books and recovers preferences. Existing books and annotations are preserved."));d.append(button("Select backup",()=>{closeSheet();N?.restore()},"primary full"));sheet("Restore library",d)}));
-  c.append(list,node("div","section-label","QuietReader English 0.2.0"),node("p","muted","Offline EPUB reader. No network access. Books and annotations stay local. Create a backup before uninstalling the app."));sheet("Settings",c)
+  c.append(list,node("div","section-label","QuietReader English 0.2.1"),node("p","muted","Offline EPUB reader. No network access. Books and annotations stay local. Create a backup before uninstalling the app."));sheet("Settings",c)
 }
 function openBook(b){
   if(book)savePosition();
@@ -67,7 +67,7 @@ function openBook(b){
   loadChapter(clamp(Number(pos.chapter)||0,0,b.chapters.length-1),pos);
 }
 function closeBook(){
-  if(!book)return;savePosition();resetPageIndex();book=null;searchHit=null;N?.readMode(false,false,false);N?.brightness(-1);$("flow").replaceChildren();closeSheet();clearSelection();getState();renderLibrary()
+  if(!book)return;savePosition();resetPageIndex();book=null;searchHit=null;N?.readMode(false,false,false,false);N?.brightness(-1);$("flow").replaceChildren();closeSheet();clearSelection();getState();renderLibrary()
 }
 function back(){if(!$("overlay").hidden){cancelSheet();return}if(book){if(selection){clearSelection();return}if(hidden){hidden=false;applyChrome(true);return}closeBook();return}N?.finishApp()}
 function clamp(x,a,b){return Math.min(b,Math.max(a,x))}
@@ -77,10 +77,10 @@ function applySettings(){
   if(settings.customFont?.file&&/^[a-f0-9]{64}\.(ttf|otf)$/.test(settings.customFont.file)){
     let custom=$("customFontStyle");if(!custom){custom=node("style");custom.id="customFontStyle";document.head.append(custom)}custom.textContent="@font-face{font-family:QuietCustom;src:url('/font/"+settings.customFont.file+"')}";
   }
-  if(book){N?.brightness(Number(settings.brightness));N?.readMode(true,hidden,settings.volume)}
+  if(book){N?.brightness(Number(settings.brightness));N?.readMode(true,hidden,settings.volume,settings.keepScreenOn)}
 }
 function applyChrome(relayout){
-  if(!book)return;const anchor=relayout?readingLocation():null;$("chrome").hidden=hidden;N?.readMode(true,hidden,settings.volume);
+  if(!book)return;const anchor=relayout?readingLocation():null;$("chrome").hidden=hidden;N?.readMode(true,hidden,settings.volume,settings.keepScreenOn);
   if(anchor){updateBook({position:anchor});setTimeout(()=>{if(book)layoutPages(anchor)},120)}
 }
 function chapterRaw(i){return N?safeParse(N.chapter(book.id,i),{error:"Unable to read this section."}):{error:"Native reader unavailable."}}
@@ -355,7 +355,7 @@ function openSettings(){
   slider("Font size","size",12,40,1,v=>v+" sp");slider("Line spacing","line",1,2.6,.1,v=>Number(v).toFixed(1)+"×");slider("Word spacing","word",0,14,1,v=>v+" px");slider("Letter spacing","letter",0,3,.2,v=>Number(v).toFixed(1)+" px");slider("Paragraph spacing","paragraph",0,2,.1,v=>Number(v).toFixed(1)+" em");slider("Side margins","margin",8,50,1,v=>v+" px");slider("Vertical margins","vpad",8,55,1,v=>v+" px");
   choose("Alignment","align",[["left","Left"],["justify","Justified"],["center","Centered"],["right","Right"]]);choose("Font weight","weight",[[400,"Regular"],[500,"Medium"],[600,"Semibold"],[700,"Bold"]]);c.append(node("div","section-label","Behavior"));
   function check(label,key){const row=node("label","check-row");row.append(node("span","",label));const input=node("input");input.type="checkbox";input.checked=!!settings[key];input.onchange=()=>settingChange(key,input.checked,readingLocation());row.append(input);c.append(row)}
-  check("Hide controls on open","hideOnOpen");check("Turn pages by swiping","swipe");check("Turn pages with volume buttons","volume");
+  check("Keep screen on while reading","keepScreenOn");check("Hide controls on open","hideOnOpen");check("Turn pages by swiping","swipe");check("Turn pages with volume buttons","volume");
   slider("Reading brightness","brightness",-1,1,.05,v=>v<0?"System":Math.round(v*100)+"%");
   c.append(node("p","info","Tap the center to show or hide controls. Tap the left or right edge to turn pages. There are no transition animations."));
   c.append(button("Reset reading settings",()=>{const pos=readingLocation();settings={...DEFAULTS,customFont:settings.customFont};applySettings();if(book){layoutPages(pos);scheduleSave()}saveSettings();openSettings()},"secondary full"));sheet("Reading settings",c)

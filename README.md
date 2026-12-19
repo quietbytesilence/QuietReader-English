@@ -10,7 +10,7 @@ This is the independent English-language edition of the [QuietReader project](ht
 
 - **Offline by design:** the Android application does not declare the INTERNET permission.
 - **Local library:** imported EPUB copies, reading positions, notes, and bookmarks remain in app-private storage.
-- **Distraction-free:** tap the center of the page to hide or reveal all reading controls.
+- **Distraction-free:** tap the center of the page to hide or reveal all reading controls. The display stays awake during reading by default; turn this off in reading settings if you prefer the system screen timeout.
 - **Lightweight:** a small native Android shell and a local JavaScript/CSS reading engine; no third-party runtime libraries bundled in the APK.
 - **Open development:** inspect the implementation, build the application yourself, report bugs, and contribute improvements.
 

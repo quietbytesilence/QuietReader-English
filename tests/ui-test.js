@@ -18,7 +18,7 @@ await page.locator('.open-book').click();await page.waitForTimeout(250);
 const assert=(x,m)=>{if(!x)throw Error(m);console.log('PASS',m)};
 const inspect=()=>page.evaluate(()=>QR.inspect());
 await page.waitForFunction(()=>QR.inspect().global?.approximate===false);
-let s=await inspect();console.log('first',s);assert(s.pages>3,'chapter paginates');assert(s.hidden,'clean reading by default');
+let s=await inspect();console.log('first',s);assert(s.pages>3,'chapter paginates');assert(s.hidden,'clean reading by default');assert(await page.evaluate(()=>calls.filter(c=>c[0]==='readMode').at(-1)[4]===true),'keep screen awake by default');
 const initialGlobal=s.global;assert(initialGlobal.total>s.pages&&initialGlobal.current===1,'global total includes later sections');
 assert(await page.locator('#pageText').textContent()==='1 of '+initialGlobal.total.toLocaleString('en-US'),'global page label format');
 assert(!await page.locator('#pageText').isVisible(),'page number hidden in clean mode');
@@ -27,7 +27,7 @@ await page.screenshot({path:'/tmp/quiet-reading.png'});
 await page.mouse.click(384,450);await page.waitForTimeout(250);s=await inspect();console.log('second',s);assert(s.page===1,'right tap advances');assert(s.global.current===2&&s.global.total===initialGlobal.total,'global page advances by one');assert(s.location.offset>0,'stable text offset on second page');
 await page.mouse.click(20,450);await page.waitForTimeout(240);assert((await inspect()).page===0,'left tap returns');
 await page.mouse.click(206,450);await page.waitForTimeout(200);assert(!(await inspect()).hidden,'center tap reveals controls');assert(await page.locator('#pageText').isVisible(),'global number shown with controls');await page.screenshot({path:'/tmp/quiet-chrome.png'});
-await page.locator('#typeBtn').click();await page.locator('.theme-options button').nth(2).click();assert(await page.evaluate(()=>getComputedStyle(document.querySelector('#reader')).backgroundColor==='rgb(239, 228, 207)'),'sepia theme applies');
+await page.locator('#typeBtn').click();const awake=page.getByRole('checkbox',{name:'Keep screen on while reading'});await awake.uncheck();assert(await page.evaluate(()=>calls.filter(c=>c[0]==='readMode').at(-1)[4]===false),'screen timeout option can be disabled');await awake.check();assert(await page.evaluate(()=>calls.filter(c=>c[0]==='readMode').at(-1)[4]===true),'keep-awake restored');await page.locator('.theme-options button').nth(2).click();assert(await page.evaluate(()=>getComputedStyle(document.querySelector('#reader')).backgroundColor==='rgb(239, 228, 207)'),'sepia theme applies');
 await page.getByRole('slider',{name:'Font size'}).fill('27');
 await page.getByRole('slider',{name:'Font size'}).dispatchEvent('change');
 await page.waitForFunction(()=>QR.inspect().global?.approximate===false);
@@ -42,7 +42,7 @@ assert(await page.evaluate(()=>mockState.books[0].annotations[0].note==='My note
 await page.mouse.click(205,450);await page.waitForTimeout(200);await page.locator('#searchBtn').click();await page.locator('#sheetContent input').fill('constellation');await page.getByRole('button',{name:'Search',exact:true}).click();await page.locator('.sheet-list button').first().waitFor();await page.locator('.sheet-list button').first().click();await page.waitForTimeout(250);assert((await inspect()).chapter===1,'search jumps chapter');assert((await inspect()).global.current===initialGlobal.counts[0]+1,'global count continues across chapter boundary');assert(await page.locator('.search-hit').count()>0,'search hit rendered');
 if((await inspect()).hidden){await page.evaluate(()=>QR.back());await page.waitForTimeout(200);}
 await page.locator('#toggleBookmark').click();assert(await page.evaluate(()=>mockState.books[0].bookmarks.length===1),'bookmark saved');
-await page.locator('#goLibrary').click();assert(await page.locator('#library').isVisible(),'library returns');
+await page.locator('#goLibrary').click();assert(await page.locator('#library').isVisible(),'library returns');assert(await page.evaluate(()=>{const c=calls.filter(x=>x[0]==='readMode').at(-1);return c[1]===false&&c[4]===false}),'normal timeout restored outside reader');
 await page.locator('.open-book').click();await page.waitForTimeout(250);assert((await inspect()).chapter===1,'resume chapter from saved state');assert((await inspect()).global.current===initialGlobal.counts[0]+1,'global page retained after reopening');
 assert(errors.length===0,'no uncaught JavaScript errors');await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

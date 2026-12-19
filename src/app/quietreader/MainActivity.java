@@ -192,8 +192,14 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void remove(String id){synchronized(MainActivity.this){try{
             JSONArray a=state.getJSONArray("books");for(int i=0;i<a.length();i++)if(id.equals(a.getJSONObject(i).optString("id"))){a.remove(i);persist();new File(booksDir,id+".epub").delete();break;}
         }catch(Exception e){toast("Unable to remove book.");}}}
-        @JavascriptInterface public void readMode(boolean mode,boolean hide,boolean volume){
-            runOnUiThread(()->{reading=mode;hidden=hide;volumeKeys=volume;applyImmersive();});
+        @JavascriptInterface public void readMode(boolean mode,boolean hide,boolean volume,boolean keepScreenOn){
+            runOnUiThread(()->{
+                reading=mode;hidden=hide;volumeKeys=volume;
+                // Keep the visible reading window awake without a wake lock or additional permission.
+                if(mode&&keepScreenOn)getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                applyImmersive();
+            });
         }
         @JavascriptInterface public void brightness(float value){runOnUiThread(()->{WindowManager.LayoutParams p=getWindow().getAttributes();p.screenBrightness=value<0?-1:Math.max(0.02f,Math.min(1,value));getWindow().setAttributes(p);});}
         @JavascriptInterface public void copy(String text){runOnUiThread(()->{((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Quote",text));toast("Text copied");});}
